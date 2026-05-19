@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自律打卡助手</title>
+    <!-- PWA核心配置 -->
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIuihjOWIh+aJg+WNhyBLuW8gOaYjiIsCiAgInNob3J0X25hbWUiOiAi6I635b6X5Yqg5omLIiwKICAiZGVzY3JpcHRpb24iOiAi5pel5b6F5b6X5Yqg77yM6L+96Liq55uu5qCH77yM6YGH6KeB5pu05paw55qE6Ieq5Lq6IiwKICAic3RhcnRfdXJsIjogIi8iLAogICJkaXNwbGF5IjogInN0YW5kYWxvbmUiLAogICJiYWNrZ3JvdW5kX2NvbG9yIjogIiNGOEZBRkMiLAogICJ0aGVtZV9jb2xvciI6ICIjNEY0NkU1IiwKICAiaWNvbnMiOiBbCiAgICB7CiAgICAgICJzcmMiOiAiZGF0YTppbWFnZS9zdmcreG1sLDxzdmcgeG1sbnM9J2h0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnJyB2aWV3Qm94PScwIDAgMTAwIDEwMCc+PHJlY3Qgd2lkdGg9JzEwMCcgaGVpZ2h0PScxMDAnIGZpbGw9JyU0RjQ2RTUnIHJ4PScyMCcvPjx0ZXh0IHg9JzUwJScgeT0nNTAlJyBkb21pbmFudC1iYXNlbGluZT0nbWlkZGxlJyB0ZXh0LWFuY2hvcj0nbWlkZGxlJyBmb250LXNpemU9JzUwJyBmaWxsPSd3aGl0ZSc+8J+TsDwvdGV4dD48L3N2Zz4iLAogICAgICAic2l6ZXMiOiAiMTkyeDE5MiIsCiAgICAgICJ0eXBlIjogImltYWdlL3N2Zyt4bWwiCiAgICB9CiAgXQp9">
+    <meta name="theme-color" content="#4F46E5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="自律打卡">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4F46E5',
+                        success: '#10B981',
+                        warning: '#F59E0B',
+                        danger: '#EF4444',
+                        neutral: '#F8FAFC'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .card-shadow {
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            }
+            .custom-scrollbar::-webkit-scrollbar {
+                width: 6px;
+            }
+            .custom-scrollbar::-webkit-scrollbar-track {
+                background: #f1f5f9;
+                border-radius: 3px;
+            }
+            .custom-scrollbar::-webkit-scrollbar-thumb {
+                background: #cbd5e1;
+                border-radius: 3px;
+            }
+            .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+                background: #94a3b8;
+            }
+        }
+    </style>
+</head>
+<body class="bg-neutral min-h-screen py-4 md:py-8">
+    <div class="max-w-5xl mx-auto px-4 md:px-6 space-y-6 md:space-y-10">
+        <!-- 页面标题 -->
+        <div class="text-center">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-800 mb-2">📝 自律打卡助手</h1>
+            <p class="text-gray-500 text-sm md:text-base">专注当下，追踪目标，遇见更好的自己</p>
+        </div>
+
+        <!-- 日待办模块 -->
+        <div class="bg-white rounded-2xl card-shadow overflow-hidden">
+            <div class="bg-primary/5 px-4 md:px-6 py-3 md:py-4 border-b border-primary/10">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-xl md:text-2xl font-semibold text-gray-800 flex items-center gap-2 md:gap-3">
+                        <span>📅</span> 今日待办清单
+                    </h2>
+                    <button onclick="clearCompletedTodos()" class="text-sm text-gray-500 hover:text-danger transition-colors">
+                        清空已完成
+                    </button>
+                </div>
+            </div>
+            
+            <div class="p-4 md:p-6">
+                <div class="flex flex-col md:flex-row gap-3 mb-4 md:mb-6">
+                    <input 
+                        id="todo-input" 
+                        placeholder="输入今日任务，按回车快速添加..." 
+                        class="flex-1 p-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
+                        onkeypress="if(event.key==='Enter') addTodo()"
+                    >
+                    <button onclick="addTodo()" class="bg-primary text-white px-6 py-3 rounded-lg hover:bg-primary/90 transition-colors font-medium">
+                        添加任务
+                    </button>
+                </div>
+                
+                <div class="mb-4 md:mb-6">
+                    <div class="flex justify-between text-sm mb-2">
+                        <span class="text-gray-600">今日完成进度</span>
+                        <span id="todo-progress-text" class="font-medium text-gray-800">0/0 (0%)</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-3">
+                        <div id="todo-progress-bar" class="bg-success h-3 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <div id="todo-list" class="space-y-3 max-h-[350px] md:max-h-[400px] overflow-y-auto custom-scrollbar pr-2"></div>
+            </div>
+        </div>
+
+        <!-- 月OKR模块 -->
+        <div class="bg-white rounded-2xl card-shadow overflow-hidden">
+            <div class="bg-warning/5 px-4 md:px-6 py-3 md:py-4 border-b border-warning/10">
+                <h2 class="text-xl md:text-2xl font-semibold text-gray-800 flex items-center gap-2 md:gap-3">
+                    <span>📊</span> 月度OKR
+                </h2>
+            </div>
+            
+            <div class="p-4 md:p-6">
+                <div class="flex flex-col gap-3 mb-4 md:mb-6">
+                    <input 
+                        id="month-okr-title" 
+                        placeholder="月度目标（O）" 
+                        class="p-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
+                    >
+                    <input 
+                        id="month-kr-input" 
+                        placeholder="关键结果（KR），多个用逗号分隔" 
+                        class="p-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
+                    >
+                    <button onclick="addMonthOKR()" class="bg-primary text-white px-6 py-3 rounded-lg hover:bg-primary/90 transition-colors font-medium whitespace-nowrap">
+                        创建目标
+                    </button>
+                </div>
+                
+                <div id="month-okr-list" class="space-y-4 md:space-y-5 max-h-[450px] md:max-h-[500px] overflow-y-auto custom-scrollbar pr-2"></div>
+            </div>
+        </div>
+
+        <!-- 年OKR模块 -->
+        <div class="bg-white rounded-2xl card-shadow overflow-hidden">
+            <div class="bg-success/5 px-4 md:px-6 py-3 md:py-4 border-b border-success/10">
+                <h2 class="text-xl md:text-2xl font-semibold text-gray-800 flex items-center gap-2 md:gap-3">
+                    <span>🌟</span> 年度OKR
+                </h2>
+            </div>
+            
+            <div class="p-4 md:p-6">
+                <div class="flex flex-col gap-3 mb-4 md:mb-6">
+                    <input 
+                        id="year-okr-title" 
+                        placeholder="年度目标（O）" 
+                        class="p-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
+                    >
+                    <input 
+                        id="year-kr-input" 
+                        placeholder="关键结果（KR），多个用逗号分隔" 
+                        class="p-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
+                    >
+                    <button onclick="addYearOKR()" class="bg-primary text-white px-6 py-3 rounded-lg hover:bg-primary/90 transition-colors font-medium whitespace-nowrap">
+                        创建目标
+                    </button>
+                </div>
+                
+                <div id="year-okr-list" class="space-y-4 md:space-y-5 max-h-[450px] md:max-h-[500px] overflow-y-auto custom-scrollbar pr-2"></div>
+            </div>
+        </div>
+
+        <!-- 页脚 -->
+        <div class="text-center text-gray-400 text-sm">
+            <p>数据自动保存在手机本地，关闭APP不会丢失</p>
+        </div>
+    </div>
+
+<script>
+// 注册PWA Service Worker（离线支持）
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('data:application/javascript;base64,CiAgICBjb25zdCBDQUhFX05BTUUgPSAnc2VsZi1kaXNjaXBsaW5lLWNhY2hlLXYxJzsKICAgIGNvbnN0IEFTU0VUU19UT19DQUNIRSA9IFsnLyddOwoKICAgIHNlbGYuYWRkRXZlbnRMaXN0ZW5lcignaW5zdGFsbCcsIGV2ZW50ID0+IHsKICAgICAgZXZlbnQud2FpdFVudGlsKAogICAgICAgIGNhY2hlcy5vcGVuKENBSEVfTkFNRSkKICAgICAgICAgIC50aGVuKGNhY2hlID0+IGNhY2hlLmFkZEFsbChBU1NFVFNfVE9fQ0FDSEUpKQogICAgICApOwogICAgfSk7CgogICAgc2VsZi5hZGRFdmVudExpc3RlbmVyKCdmdXRjaCcsIGV2ZW50ID0+IHsKICAgICAgZXZlbnQucmVzcG9uZFVudGlsKAogICAgICAgIGNhY2hlcy5tYXRjaChldmVudC5yZXF1ZXN0KQogICAgICAgICAgLnRoZW4ocmVzcG9uc2UgPT4gewogICAgICAgICAgICBpZiAocmVzcG9uc2UpIHsKICAgICAgICAgICAgICByZXR1cm4gcmVzcG9uc2U7CiAgICAgICAgICAgIH0KICAgICAgICAgICAgcmV0dXJuIGZldGNoKGV2ZW50LnJlcXVlc3QpOwogICAgICAgICAgfSkKICAgICAgKTsKICAgIH0pOwo=').then(() => {
+            console.log('PWA Service Worker registered');
+        }).catch(err => {
+            console.log('Service Worker registration failed:', err);
+        });
+    });
+}
+
+// 全局数据
+let appData = {
+    todoList: [],
+    monthlyOKR: [],
+    yearlyOKR: []
+};
+
+// 初始化
+window.onload = function() {
+    loadData();
+    renderAll();
+    document.getElementById('todo-input').focus();
+};
+
+// 本地存储
+function saveData() {
+    localStorage.setItem('selfDisciplineApp', JSON.stringify(appData));
+}
+
+function loadData() {
+    const data = localStorage.getItem('selfDisciplineApp');
+    if(data) {
+        appData = JSON.parse(data);
+    }
+}
+
+// 渲染所有模块
+function renderAll() {
+    renderTodo();
+    renderMonthOKR();
+    renderYearOKR();
+}
+
+// 日待办功能
+function addTodo() {
+    const input = document.getElementById('todo-input');
+    const content = input.value.trim();
+    if(!content) return;
+    
+    appData.todoList.unshift({
+        id: Date.now(), 
+        content, 
+        completed: false,
+        createdAt: new Date().toISOString()
+    });
+    
+    input.value = '';
+    saveData();
+    renderTodo();
+}
+
+function toggleTodo(id) {
+    const item = appData.todoList.find(item => item.id === id);
+    item.completed = !item.completed;
+    saveData();
+    renderTodo();
+}
+
+function deleteTodo(id) {
+    appData.todoList = appData.todoList.filter(item => item.id !== id);
+    saveData();
+    renderTodo();
+}
+
+function clearCompletedTodos() {
+    if(confirm('确定要清空所有已完成的任务吗？')) {
+        appData.todoList = appData.todoList.filter(item => !item.completed);
+        saveData();
+        renderTodo();
+    }
+}
+
+function renderTodo() {
+    const list = document.getElementById('todo-list');
+    const total = appData.todoList.length;
+    const completed = appData.todoList.filter(item => item.completed).length;
+    const rate = total === 0 ? 0 : Math.round((completed/total)*100);
+
+    document.getElementById('todo-progress-text').innerText = `${completed}/${total} (${rate}%)`;
+    document.getElementById('todo-progress-bar').style.width = `${rate}%`;
+
+    list.innerHTML = appData.todoList.map(item => `
+        <div class="flex items-center justify-between p-4 border border-gray-100 rounded-lg ${item.completed ? 'bg-gray-50' : 'bg-white'} hover:border-gray-200 transition-all">
+            <div class="flex items-center gap-3 flex-1">
+                <input 
+                    type="checkbox" 
+                    ${item.completed ? 'checked' : ''} 
+                    onchange="toggleTodo(${item.id})" 
+                    class="w-5 h-5 text-success rounded border-gray-300 focus:ring-success"
+                >
+                <span class="${item.completed ? 'line-through text-gray-400' : 'text-gray-700'} text-base">${item.content}</span>
+            </div>
+            <button 
+                onclick="deleteTodo(${item.id})" 
+                class="text-gray-400 hover:text-danger transition-colors"
+            >
+                ✕
+            </button>
+        </div>
+    `).join('');
+}
+
+// 月OKR功能
+function addMonthOKR() {
+    const title = document.getElementById('month-okr-title').value.trim();
+    const krText = document.getElementById('month-kr-input').value.trim();
+    if(!title || !krText) return;
+
+    const krs = krText.split(',').map(kr => ({
+        id: Date.now() + Math.random(), 
+        content: kr.trim(), 
+        completed: false
+    }));
+
+    appData.monthlyOKR.unshift({
+        id: Date.now(), 
+        title, 
+        krs,
+        createdAt: new Date().toISOString()
+    });
+
+    document.getElementById('month-okr-title').value = '';
+    document.getElementById('month-kr-input').value = '';
+    saveData();
+    renderMonthOKR();
+}
+
+function toggleMonthKR(okrId, krId) {
+    const okr = appData.monthlyOKR.find(o => o.id === okrId);
+    const kr = okr.krs.find(k => k.id === krId);
+    kr.completed = !kr.completed;
+    saveData();
+    renderMonthOKR();
+}
+
+function deleteMonthOKR(id) {
+    if(confirm('确定要删除这个月度目标吗？')) {
+        appData.monthlyOKR = appData.monthlyOKR.filter(o => o.id !== id);
+        saveData();
+        renderMonthOKR();
+    }
+}
+
+function renderMonthOKR() {
+    const container = document.getElementById('month-okr-list');
+    container.innerHTML = appData.monthlyOKR.map(okr => {
+        const total = okr.krs.length;
+        const done = okr.krs.filter(k => k.completed).length;
+        const rate = total === 0 ? 0 : Math.round((done/total)*100);
+        
+        return `
+        <div class="border border-gray-100 rounded-xl p-4 md:p-5 hover:border-gray-200 transition-all">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-semibold text-lg text-gray-800">${okr.title}</h3>
+                <div class="flex gap-3 items-center">
+                    <span class="text-sm font-medium ${rate === 100 ? 'text-success' : 'text-gray-600'}">
+                        ${done}/${total} (${rate}%)
+                    </span>
+                    <button 
+                        onclick="deleteMonthOKR(${okr.id})" 
+                        class="text-gray-400 hover:text-danger transition-colors"
+                    >
+                        ✕
+                    </button>
+                </div>
+            </div>
+            
+            <div class="w-full bg-gray-200 rounded-full h-2.5 mb-4">
+                <div class="bg-warning h-2.5 rounded-full transition-all duration-500 ease-out" style="width: ${rate}%"></div>
+            </div>
+            
+            <div class="space-y-3 pl-2">
+                ${okr.krs.map(kr => `
+                <div class="flex items-center gap-3">
+                    <input 
+                        type="checkbox" 
+                        ${kr.completed ? 'checked' : ''} 
+                        onchange="toggleMonthKR(${okr.id}, ${kr.id})" 
+                        class="w-4 h-4 text-warning rounded border-gray-300 focus:ring-warning"
+                    >
+                    <span class="${kr.completed ? 'line-through text-gray-400' : 'text-gray-600'}">${kr.content}</span>
+                </div>
+                `).join('')}
+            </div>
+        </div>
+        `;
+    }).join('');
+}
+
+// 年OKR功能
+function addYearOKR() {
+    const title = document.getElementById('year-okr-title').value.trim();
+    const krText = document.getElementById('year-kr-input').value.trim();
+    if(!title || !krText) return;
+
+    const krs = krText.split(',').map(kr => ({
+        id: Date.now() + Math.random(), 
+        content: kr.trim(), 
+        completed: false
+    }));
+
+    appData.yearlyOKR.unshift({
+        id: Date.now(), 
+        title, 
+        krs,
+        createdAt: new Date().toISOString()
+    });
+
+    document.getElementById('year-okr-title').value = '';
+    document.getElementById('year-kr-input').value = '';
+    saveData();
+    renderYearOKR();
+}
+
+function toggleYearKR(okrId, krId) {
+    const okr = appData.yearlyOKR.find(o => o.id === okrId);
+    const kr = okr.krs.find(k => k.id === krId);
+    kr.completed = !kr.completed;
+    saveData();
+    renderYearOKR();
+}
+
+function deleteYearOKR(id) {
+    if(confirm('确定要删除这个年度目标吗？')) {
+        appData.yearlyOKR = appData.yearlyOKR.filter(o => o.id !== id);
+        saveData();
+        renderYearOKR();
+    }
+}
+
+function renderYearOKR() {
+    const container = document.getElementById('year-okr-list');
+    container.innerHTML = appData.yearlyOKR.map(okr => {
+        const total = okr.krs.length;
+        const done = okr.krs.filter(k => k.completed).length;
+        const rate = total === 0 ? 0 : Math.round((done/total)*100);
+        
+        return `
+        <div class="border border-gray-100 rounded-xl p-4 md:p-5 hover:border-gray-200 transition-all">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-semibold text-lg text-gray-800">${okr.title}</h3>
+                <div class="flex gap-3 items-center">
+                    <span class="text-sm font-medium ${rate === 100 ? 'text-success' : 'text-gray-600'}">
+                        ${done}/${total} (${rate}%)
+                    </span>
+                    <button 
+                        onclick="deleteYearOKR(${okr.id})" 
+                        class="text-gray-400 hover:text-danger transition-colors"
+                    >
+                        ✕
+                    </button>
+                </div>
+            </div>
+            
+            <div class="w-full bg-gray-200 rounded-full h-2.5 mb-4">
+                <div class="bg-success h-2.5 rounded-full transition-all duration-500 ease-out" style="width: ${rate}%"></div>
+            </div>
+            
+            <div class="space-y-3 pl-2">
+                ${okr.krs.map(kr => `
+                <div class="flex items-center gap-3">
+                    <input 
+                        type="checkbox" 
+                        ${kr.completed ? 'checked' : ''} 
+                        onchange="toggleYearKR(${okr.id}, ${kr.id})" 
+                        class="w-4 h-4 text-success rounded border-gray-300 focus:ring-success"
+                    >
+                    <span class="${kr.completed ? 'line-through text-gray-400' : 'text-gray-600'}">${kr.content}</span>
+                </div>
+                `).join('')}
+            </div>
+        </div>
+        `;
+    }).join('');
+}
+</script>
+</body>
+</html>
